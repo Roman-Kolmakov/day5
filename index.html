@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>Дай 5</title>
 <meta name="theme-color" content="#0d110d" />
-<meta name="description" content="Толкни, дай пять, забирай пожелание на сегодня." />
+<meta name="description" content="Дай пять и забирай пожелание на сегодня." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Двор 310" />
 <meta property="og:title" content="Дай 5" />
-<meta property="og:description" content="Толкни, дай пять, забирай пожелание на сегодня." />
+<meta property="og:description" content="Дай пять и забирай пожелание на сегодня." />
 <meta property="og:url" content="https://roman-kolmakov.github.io/day5/" />
 <meta property="og:image" content="https://roman-kolmakov.github.io/day5/preview.jpg" />
 <meta property="og:image:width" content="1200" />
@@ -201,16 +201,6 @@
     z-index: 2;
   }
 
-  .stage.awake .palm {
-    opacity: 1;
-    animation: palm-pulse 1.5s ease-in-out infinite;
-  }
-
-  @keyframes palm-pulse {
-    0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.75; }
-    50% { transform: translate(-50%, -50%) scale(1.14); opacity: 1; }
-  }
-
   .palm-flash {
     position: absolute;
     left: 86%;
@@ -255,7 +245,8 @@
     pointer-events: none;
   }
 
-  /* the tag stays through sleep and awake; it only leaves for the bow */
+  /* the tag is an invitation; it leaves the moment he is awake */
+  .stage.awake .poke-tag,
   .stage.resting .poke-tag {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.85);
@@ -401,7 +392,7 @@
 </style>
 
 <main class="scene">
-  <div class="stage" id="stage" role="button" tabindex="0" aria-label="Разбудить и дать пять">
+  <div class="stage" id="stage" role="button" tabindex="0" aria-label="Дать пять и получить пожелание">
     <div class="frames" id="frames">
       <img class="char" alt="Человек сидит в позе лотоса с закрытыми глазами" src="sleep.jpg" />
       <img class="char layer" id="frameOpen" alt="" src="open.jpg" />
@@ -450,7 +441,6 @@
   var wl4 = document.getElementById("wl4");
   var copyBtn = document.getElementById("copyBtn");
 
-  var state = "sleep";
   var busy = false;
   var copyResetTimer = null;
 
@@ -515,27 +505,26 @@
     } catch (e) {}
   }
 
-  function wake() {
-    busy = true;
-    state = "awake";
-    stage.classList.remove("resting");
-    stage.classList.add("awake");
-    frameNamaste.classList.remove("on");
-    frameOpen.classList.add("on");
-    // clear whatever he said last time
-    bubble.classList.remove("show");
-    tray.classList.remove("show");
-    setTimeout(function () { busy = false; }, 420);
-  }
-
+  // One tap runs the whole thing: he gets the five, wakes, speaks, bows, sleeps again.
   function giveFive() {
     busy = true;
-    playClap();
 
+    // the slap lands
+    playClap();
     palmFlash.classList.remove("fire");
     void palmFlash.offsetWidth;
     palmFlash.classList.add("fire");
     stage.classList.add("clap");
+
+    // and it wakes him: eyes open, smiling
+    stage.classList.remove("resting");
+    stage.classList.add("awake");
+    frameNamaste.classList.remove("on");
+    frameOpen.classList.add("on");
+
+    // clear whatever he said last time
+    bubble.classList.remove("show");
+    tray.classList.remove("show");
 
     var idx = nextIndex();
     var w = wishes[idx];
@@ -547,35 +536,34 @@
     wl4.textContent = w[3];
     saveIndex(idx);
 
-    // he speaks it: the bubble pops right after the clap and stays until the next tap
+    // he says it once he is properly awake; the bubble stays until the next tap
     setTimeout(function () {
       bubble.classList.add("show");
       tray.classList.add("show");
-    }, 180);
+    }, 520);
 
-    // hands come together in namaste, then he settles back to sleep
+    // hands together in thanks
     setTimeout(function () {
       stage.classList.remove("clap", "awake");
       stage.classList.add("resting");
       frameOpen.classList.remove("on");
       frameNamaste.classList.add("on");
-    }, 620);
+    }, 2000);
 
+    // and back to sleep
     setTimeout(function () {
       frameNamaste.classList.remove("on");
-    }, 2300);
+    }, 3500);
 
     setTimeout(function () {
       stage.classList.remove("resting");
-      state = "sleep";
       busy = false;
-    }, 2900);
+    }, 4100);
   }
 
   function handleTap() {
     if (busy) return;
-    if (state === "sleep") { wake(); }
-    else if (state === "awake") { giveFive(); }
+    giveFive();
   }
 
   stage.addEventListener("click", handleTap);
