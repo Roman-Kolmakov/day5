@@ -354,6 +354,33 @@
 
   .tray.show { opacity: 1; pointer-events: auto; }
 
+  /* voice on/off, reachable before the first tap so nobody gets startled */
+  .sound-toggle {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 7;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    line-height: 1;
+    border: 1px solid rgba(237, 210, 140, 0.28);
+    border-radius: 50%;
+    background: rgba(13, 17, 13, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .sound-toggle:hover { background: rgba(13, 17, 13, 0.8); border-color: rgba(237, 210, 140, 0.6); }
+  .sound-toggle:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+  .sound-toggle.muted { opacity: 0.65; }
+
   .tray-count {
     font-size: 11.5px;
     font-weight: 600;
@@ -401,6 +428,9 @@
     <span class="palm" aria-hidden="true"></span>
     <span class="palm-flash" id="palmFlash" aria-hidden="true"></span>
     <span class="poke-tag" id="pokeTag" aria-hidden="true">Дай пять</span>
+    <button type="button" class="sound-toggle" id="soundBtn" aria-pressed="true" title="Голос">
+      <span id="soundIcon">🔊</span>
+    </button>
     <span class="zzz z1" aria-hidden="true">z</span>
     <span class="zzz z2" aria-hidden="true">z</span>
     <span class="zzz z3" aria-hidden="true">Z</span>
@@ -440,9 +470,89 @@
   var wl3 = document.getElementById("wl3");
   var wl4 = document.getElementById("wl4");
   var copyBtn = document.getElementById("copyBtn");
+  var soundBtn = document.getElementById("soundBtn");
+  var soundIcon = document.getElementById("soundIcon");
 
   var busy = false;
   var copyResetTimer = null;
+
+  // ---- voice ----
+
+  var STORAGE_VOICE = "avatar310_voice";
+  var speech = window.speechSynthesis || null;
+  var voiceOn = localStorage.getItem(STORAGE_VOICE) !== "off";
+  var speechPrimed = false;
+
+  function paintSoundBtn() {
+    soundIcon.textContent = voiceOn ? "🔊" : "🔇";
+    soundBtn.setAttribute("aria-pressed", voiceOn ? "true" : "false");
+    soundBtn.setAttribute("aria-label", voiceOn ? "Выключить голос" : "Включить голос");
+    soundBtn.classList.toggle("muted", !voiceOn);
+  }
+
+  function pickVoice() {
+    if (!speech) return null;
+    var all = speech.getVoices() || [];
+    var ru = all.filter(function (v) { return /^ru/i.test(v.lang || ""); });
+    if (!ru.length) return null;
+    // a local voice starts instantly and works offline
+    var local = ru.filter(function (v) { return v.localService; });
+    return (local[0] || ru[0]);
+  }
+
+  // iOS only allows speech that a real tap started, so hand it a silent
+  // utterance during the tap itself; the real line may then follow later.
+  function primeSpeech() {
+    if (!speech || speechPrimed) return;
+    try {
+      var u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      speech.speak(u);
+      speechPrimed = true;
+    } catch (e) {}
+  }
+
+  // Returns true when it actually started talking, so the bow can wait for the end.
+  function speakWish(lines, onDone) {
+    if (!voiceOn || !speech) return false;
+    var finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      onDone();
+    }
+    try {
+      speech.cancel();
+      // each line already ends in its own punctuation; a space is all it needs
+      var u = new SpeechSynthesisUtterance(lines.join(" "));
+      var v = pickVoice();
+      if (v) u.voice = v;
+      u.lang = "ru-RU";
+      u.rate = 0.92;
+      u.pitch = 0.95;
+      u.onend = finish;
+      u.onerror = finish;
+      speech.speak(u);
+      // some engines never fire onend; do not leave him frozen mid-cycle
+      setTimeout(finish, 22000);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  paintSoundBtn();
+  if (speech && typeof speech.onvoiceschanged !== "undefined") {
+    speech.onvoiceschanged = function () { pickVoice(); };
+  }
+
+  soundBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    voiceOn = !voiceOn;
+    localStorage.setItem(STORAGE_VOICE, voiceOn ? "on" : "off");
+    paintSoundBtn();
+    if (!voiceOn && speech) { try { speech.cancel(); } catch (err) {} }
+  });
 
   function nextIndex() {
     var i = parseInt(localStorage.getItem(STORAGE_IDX) || "0", 10);
@@ -536,33 +646,39 @@
     wl4.textContent = w[3];
     saveIndex(idx);
 
-    // he says it once he is properly awake; the bubble stays until the next tap
-    setTimeout(function () {
-      bubble.classList.add("show");
-      tray.classList.add("show");
-    }, 520);
+    var bowed = false;
+    function bowAndSleep() {
+      if (bowed) return;
+      bowed = true;
 
-    // hands together in thanks
-    setTimeout(function () {
+      // hands together in thanks
       stage.classList.remove("clap", "awake");
       stage.classList.add("resting");
       frameOpen.classList.remove("on");
       frameNamaste.classList.add("on");
-    }, 2000);
 
-    // and back to sleep
-    setTimeout(function () {
-      frameNamaste.classList.remove("on");
-    }, 3500);
+      // and back to sleep
+      setTimeout(function () { frameNamaste.classList.remove("on"); }, 1500);
+      setTimeout(function () {
+        stage.classList.remove("resting");
+        busy = false;
+      }, 2100);
+    }
 
+    // he says it once he is properly awake; the bubble stays until the next tap
     setTimeout(function () {
-      stage.classList.remove("resting");
-      busy = false;
-    }, 4100);
+      bubble.classList.add("show");
+      tray.classList.add("show");
+      // he bows when he has finished speaking, not on a blind timer
+      if (!speakWish(w, bowAndSleep)) {
+        setTimeout(bowAndSleep, 1500);
+      }
+    }, 520);
   }
 
   function handleTap() {
     if (busy) return;
+    primeSpeech();
     giveFive();
   }
 
