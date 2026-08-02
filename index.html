@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Дай 5</title>
+<meta name="theme-color" content="#0d110d" />
+<meta name="description" content="Толкни, дай пять, забирай пожелание на сегодня." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Двор 310" />
+<meta property="og:title" content="Дай 5" />
+<meta property="og:description" content="Толкни, дай пять, забирай пожелание на сегодня." />
+<meta property="og:url" content="https://roman-kolmakov.github.io/day5/" />
+<meta property="og:image" content="https://roman-kolmakov.github.io/day5/preview.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%F0%9F%99%8F</text></svg>" />
+<style>
+  html, body { margin: 0; padding: 0; }
+  img { max-width: 100%; }
+</style>
+</head>
+<body>
+<style>
+  :root {
+    --ink: #0d110d;
+    --moss: #151d16;
+    --moss-2: #1d2a1f;
+    --brass: #c9a445;
+    --brass-light: #edd28c;
+    --brass-dark: #7a6222;
+    --ember: #ffc46b;
+    --ember-soft: rgba(255, 196, 107, 0.34);
+    --paper: #f0e7d0;
+    --paper-ink: #2b2416;
+    --fg: #ece7d6;
+    --fg-dim: #a3a48c;
+    --mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'Consolas', 'Roboto Mono', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--ink);
+    color: var(--fg);
+    font-family: var(--sans);
+  }
+
+  body {
+    background:
+      radial-gradient(130% 60% at 50% -5%, rgba(201, 164, 69, 0.10), transparent 60%),
+      linear-gradient(180deg, var(--moss) 0%, var(--ink) 65%);
+    overflow-x: hidden;
+  }
+
+  .scene {
+    position: relative;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: clamp(26px, 7vw, 48px) 20px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    animation: rise 0.7s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--brass-light);
+    margin: 0 0 10px;
+  }
+
+  h1 {
+    font-weight: 800;
+    font-size: clamp(34px, 10vw, 48px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+    color: var(--fg);
+  }
+
+  .lede {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--fg-dim);
+    margin: 0;
+    max-width: 34ch;
+  }
+
+  /* ---- character stage ---- */
+
+  .stage {
+    position: relative;
+    width: min(320px, 84vw);
+    margin: 26px 0 6px;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    box-shadow:
+      0 0 0 1px rgba(201, 164, 69, 0.18),
+      0 26px 50px -22px rgba(0, 0, 0, 0.9);
+    transition: box-shadow 0.4s ease;
+  }
+
+  .stage:focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; }
+
+  .stage.awake {
+    box-shadow:
+      0 0 0 1px rgba(237, 210, 140, 0.5),
+      0 0 34px -4px var(--ember-soft),
+      0 26px 50px -22px rgba(0, 0, 0, 0.9);
+  }
+
+  /* three aligned frames stacked; only one is opaque at a time */
+  .frames {
+    position: relative;
+    width: 100%;
+    filter: brightness(0.82) saturate(0.9);
+    transition: filter 0.55s ease;
+    animation: breathe 5s ease-in-out infinite;
+  }
+
+  .stage.awake .frames,
+  .stage.clap .frames {
+    filter: brightness(1.07) saturate(1.06);
+    animation: none;
+  }
+
+  .stage.resting .frames {
+    filter: brightness(0.95) saturate(1);
+    animation: none;
+  }
+
+  .stage.clap .frames { animation: clap-jolt 0.42s ease-out; }
+
+  .char {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .char.layer {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.55s ease;
+  }
+
+  .char.layer.on { opacity: 1; }
+
+  @keyframes breathe {
+    0%, 100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.012) translateY(-2px); }
+  }
+
+  @keyframes clap-jolt {
+    0% { transform: scale(1); }
+    22% { transform: scale(1.035) translateX(-3px); }
+    50% { transform: scale(1.01) translateX(2px); }
+    100% { transform: scale(1); }
+  }
+
+  /* warm vignette so the photo sits in the page rather than on it */
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(120% 90% at 50% 40%, transparent 50%, rgba(8, 12, 8, 0.55) 100%);
+  }
+
+  /* palm hot-spot: sits over the raised hand in the photo */
+  .palm {
+    position: absolute;
+    left: 86%;
+    top: 42%;
+    width: 30%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle, var(--ember-soft), transparent 68%);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    z-index: 2;
+  }
+
+  .stage.awake .palm {
+    opacity: 1;
+    animation: palm-pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes palm-pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.75; }
+    50% { transform: translate(-50%, -50%) scale(1.14); opacity: 1; }
+  }
+
+  .palm-flash {
+    position: absolute;
+    left: 86%;
+    top: 42%;
+    width: 26%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%) scale(0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 245, 220, 0.95), rgba(255, 196, 107, 0.5) 45%, transparent 70%);
+    opacity: 0;
+    z-index: 3;
+  }
+
+  .palm-flash.fire { animation: flash-burst 0.5s ease-out; }
+
+  @keyframes flash-burst {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+    18% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+  }
+
+  /* "Толкни" tag by the palm while he sleeps */
+  .poke-tag {
+    position: absolute;
+    left: 82%;
+    top: 30%;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #241a06;
+    background: linear-gradient(180deg, var(--brass-light), var(--brass));
+    padding: 5px 11px;
+    border-radius: 20px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    animation: tag-bob 2s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* the tag stays through sleep and awake; it only leaves for the bow */
+  .stage.resting .poke-tag {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85);
+    animation: none;
+  }
+
+  @keyframes tag-bob {
+    0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+    50% { transform: translate(-50%, -50%) translateY(-4px); }
+  }
+
+  .zzz {
+    position: absolute;
+    left: 31%;
+    top: 18%;
+    z-index: 4;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--brass-light);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    pointer-events: none;
+    animation: zzz-float 3.4s ease-in infinite;
+  }
+
+  .z2 { left: 26%; top: 14%; font-size: 18px; animation-delay: 0.9s; }
+  .z3 { left: 20%; top: 10%; font-size: 21px; animation-delay: 1.8s; }
+
+  .stage.awake .zzz,
+  .stage.resting .zzz { animation: none; opacity: 0; }
+
+  @keyframes zzz-float {
+    0% { opacity: 0; transform: translate(0, 6px) scale(0.7); }
+    20% { opacity: 0.95; }
+    70% { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(-14px, -26px) scale(1.2); }
+  }
+
+  /* ---- speech bubble: he says the wish, over the frame ---- */
+
+  .bubble {
+    position: absolute;
+    left: 4.5%;
+    right: 4.5%;
+    bottom: 4.5%;
+    z-index: 6;
+    background: #f7f2e4;
+    color: #1c1810;
+    border: 2px solid #16150f;
+    border-radius: 17px;
+    padding: 12px 14px 13px;
+    font-size: 12px;
+    line-height: 1.46;
+    font-weight: 500;
+    text-align: center;
+    text-wrap: balance;
+    box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+    transform-origin: 50% 15%;
+    transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.34, 1.6, 0.64, 1);
+  }
+
+  .bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+
+  /* tail, pointing up toward his mouth */
+  .bubble::before,
+  .bubble::after {
+    content: "";
+    position: absolute;
+    left: 46%;
+    width: 0;
+    height: 0;
+    border-style: solid;
+  }
+
+  .bubble::before {
+    top: -15px;
+    border-width: 0 12px 15px;
+    border-color: transparent transparent #16150f;
+  }
+
+  .bubble::after {
+    top: -10px;
+    border-width: 0 9px 12px;
+    border-color: transparent transparent #f7f2e4;
+    margin-left: 3px;
+  }
+
+  .bubble p { margin: 0; }
+  .bubble p + p { margin-top: 2px; }
+
+  /* ---- compact tray under the frame ---- */
+
+  .tray {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+
+  .tray.show { opacity: 1; pointer-events: auto; }
+
+  .tray-count {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--brass-light);
+  }
+
+  .tray button {
+    font: 600 12px/1 var(--sans);
+    padding: 8px 14px;
+    border-radius: 18px;
+    border: 1px solid rgba(236, 231, 214, 0.22);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--fg);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .tray button:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(236, 231, 214, 0.42); }
+  .tray button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+  #copyBtn.copied { border-color: var(--ember); color: var(--ember); }
+
+  .disclaimer {
+    margin-top: 26px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: rgba(163, 164, 140, 0.45);
+    max-width: 36ch;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .char, .zzz, .poke-tag, .palm, .palm-flash { animation: none !important; }
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+
+<main class="scene">
+  <div class="stage" id="stage" role="button" tabindex="0" aria-label="Разбудить и дать пять">
+    <div class="frames" id="frames">
+      <img class="char" alt="Человек сидит в позе лотоса с закрытыми глазами" src="sleep.jpg" />
+      <img class="char layer" id="frameOpen" alt="" src="open.jpg" />
+      <img class="char layer" id="frameNamaste" alt="" src="namaste.jpg" />
+    </div>
+    <span class="palm" aria-hidden="true"></span>
+    <span class="palm-flash" id="palmFlash" aria-hidden="true"></span>
+    <span class="poke-tag" id="pokeTag" aria-hidden="true">Дай пять</span>
+    <span class="zzz z1" aria-hidden="true">z</span>
+    <span class="zzz z2" aria-hidden="true">z</span>
+    <span class="zzz z3" aria-hidden="true">Z</span>
+
+    <div class="bubble" id="bubble" aria-live="polite">
+      <p id="wl1"></p>
+      <p id="wl2"></p>
+      <p id="wl3"></p>
+      <p id="wl4"></p>
+    </div>
+  </div>
+
+  <div class="tray" id="tray">
+    <span class="tray-count" id="resultEyebrow"></span>
+    <button type="button" id="copyBtn">Скопировать</button>
+  </div>
+
+  <footer class="disclaimer">Двор №310. Заходи хоть каждый день, пожелание всегда найдётся.</footer>
+</main>
+
+<script>
+(function () {
+  var wishes = [["Пусть утро будет добрым,", "кофе будет крепким, а путь недолгим.", "Всё, что не клеилось, срастётся,", "а день пройдёт легко, с улыбкой."], ["Забудь сегодня про дедлайны,", "живи чуть медленнее, без спешки.", "Кто торопится, тот часто мимо,", "удача любит тех, кто с лёгкой ленцой."], ["Хайям твердил: не трать часы на скуку,", "налей себе чего-нибудь по вкусу.", "сегодня твоя чаша, выпей её смело,", "а завтра будет новое дело."], ["Соседи с лавочки шепнули по секрету:", "сегодня у тебя удачный день.", "Держись поближе к тем, кто дорог,", "и дальше от всего, что тень."], ["Пусть в кармане звенит мелочь чуть громче,", "а в голове, только хорошие мысли.", "Что бы ни случилось, обернётся в плюс,", "даже если сперва покажется, что скисли."], ["Двор 310 свидетель, ты везучий,", "с детства так повелось само.", "Пусть сегодня это снова сработает,", "и повезёт во всём, что суждено."], ["Пусть день обойдётся без пробок,", "без сорванных планов, без нервотрёпки.", "А если что-то пойдёт не так,", "пусть это будет повод для байки за кружкой."], ["Хайям писал: дорога, а не догма,", "сворачивай, если душа так велит.", "Сегодня можно всё делать иначе,", "и это точно тебя удивит."], ["Пусть тебе повезёт на людей,", "на тех, кто выслушает и поймёт.", "А остальных пусть унесёт лёгким ветром,", "без обид, без долгих счётов."], ["Сегодня можно ничего не решать,", "просто дышать и смотреть на небо.", "Дела подождут ещё один день,", "а ты заслужил немного покоя."], ["Пусть будильник промолчит подольше,", "а утро начнётся с хорошей мысли.", "Всё, что казалось трудным вчера,", "сегодня решится легко, без риска."], ["Во дворе 310 давно так было:", "кто держится своих, тот в порядке.", "Пусть сегодня рядом будут те,", "с кем легко и по-настоящему сладко."], ["Пусть встретится смешной случай,", "о котором расскажешь ещё много раз.", "Пусть день войдёт в копилку баек,", "которые оживляют вечер каждый раз."], ["Хайям бы сказал: не жалей минуты", "на то, что греет, а не гнетёт.", "Сегодня выбери то, что в радость,", "и пусть оно само тебя найдёт."], ["Пусть кто-то напишет первым в чат,", "пусть будет повод улыбнуться с утра.", "А вечером, тёплый разговор без спешки,", "как в старые добрые времена двора."], ["Пусть сегодняшний день будет проще вчерашнего,", "без лишних споров и тяжёлых слов.", "А если накопилось, выговорись другу,", "двор всегда был лучше любых докторов."], ["Пусть удача зайдёт без стука,", "как в гости заходят свои.", "Успей её встретить с порога,", "и день точно будет твой."], ["Пусть телефон сегодня звонит по делу,", "а не для того, чтобы дёргать нервы.", "Пусть все вопросы решатся с первого раза,", "и вечер достанется тебе, а не работе."], ["Двор 310 не даст соврать:", "ты умеешь выкручиваться из любой ямы.", "Сегодня если что-то пойдёт не так,", "вспомни, сколько раз ты уже выбирался прямо."], ["Хайям знал толк в коротких днях:", "не откладывай хорошее на потом.", "Позвони тому, по кому скучаешь,", "пусть сегодня станет тем самым днём."], ["Пусть в автобусе будет свободное место,", "а дома что-то вкусное найдётся само.", "Мелочи решают больше, чем кажется,", "пусть их наберётся сегодня немало."], ["Пусть сосед не сверлит с утра,", "а кот, если есть, придёт мурлыкать.", "Маленькие радости важнее больших планов,", "пусть сегодня их будет, чем считать."], ["Пусть в дороге не будет пробок,", "а в разговоре, лишних слов.", "Всё, что нужно сказать, скажется просто,", "без напряжения и без лишних оков."], ["Хайям налил бы себе по краю", "и сказал: не бойся быть счастливым.", "Сегодня можно позволить себе лишнее,", "без объяснений и долгих разговоров."], ["Двор 310 помнит все твои игры,", "все победы у гаражей и в дворе.", "Пусть сегодняшний день добавит новую историю,", "которую будешь рассказывать детворе."], ["Пусть встретится тот самый нужный человек,", "не по расписанию, а точно вовремя.", "А если не встретится, то хотя бы", "день пройдёт спокойно, без всякого сомнения."], ["Пусть настроение держится весь день,", "а не рассыпется к обеду, как обычно.", "Если что-то пойдёт не так,", "вспомни, что вечер всё исправит привычно."], ["Хайям говорил: дни не повторяются,", "цени сегодняшний, какой бы ни был.", "Пусть в нём найдётся что-то настоящее,", "ради чего стоило встать и жить."], ["Пусть будет повод собраться компанией,", "как в старые времена, без причины.", "Двор 310 всегда был этим славен,", "пусть повторится хотя бы наполовину."], ["Пусть деньги придут, откуда не ждал,", "а долги подождут ещё немного.", "Сегодня везёт тем, кто не жадничает,", "поделись чем-то, и вернётся дорога."], ["Пусть утро не начнётся с плохих новостей,", "а день не закончится плохим сном.", "Между ними пусть будет что-то хорошее,", "ради чего стоило вставать этим днём."], ["Хайям бы усмехнулся: время идёт,", "неважно, торопишься ты или нет.", "Так что не спеши сегодня никуда,", "и пусть тебя догонит только хороший обед."], ["Пусть кто-то вспомнит тебя добрым словом,", "не по делу, а просто так.", "Мелкие знаки внимания решают многое,", "пусть сегодня их будет не пустяк."], ["Двор 310 учит: не бойся начать заново,", "даже если вчера не задалось.", "Сегодня всё может пойти иначе,", "если просто рискнуть хоть чуть-чуть на авось."], ["Пусть в очереди будет только один человек,", "а в планах, только то, что по силам.", "Сегодняшний день не обязан быть подвигом,", "достаточно, чтобы был просто милым."], ["Хайям бы сказал: наливай себе чаю,", "не жди повода для хорошего дня.", "Сам себе устрой маленький праздник,", "сегодня это твой день, а не чужие дела."], ["Пусть звонок от старого друга", "застанет тебя врасплох, но приятно.", "Двор 310 не забывает своих,", "и это чувствуется даже спустя годы."], ["Пусть по пути попадётся хорошая песня,", "та самая, что сразу поднимает настроение.", "Мир иногда посылает знаки через мелочи,", "лови их сегодня без сомнения."], ["Хайям знал цену случайной встрече,", "даже короткий разговор может согреть.", "Пусть сегодня такой найдётся,", "чтобы потом было что вспомнить и спеть."], ["Пусть на столе будет что-то вкусное,", "а в холодильнике не будет пустоты.", "Простые радости держат день на плаву,", "пусть сегодня их хватит с лихвой."], ["Двор 310 всегда умел веселиться", "без повода, просто потому что вместе.", "Пусть сегодня найдётся минута такая,", "даже если ты сейчас далеко."], ["Пусть тот, кто должен позвонить, позвонит,", "а тот, кто не должен, пусть помолчит.", "Сегодня всё расставится по местам само,", "и день от этого только выиграет."], ["Хайям бы сказал: не мерь жизнь годами,", "мерь её хорошими днями подряд.", "Пусть сегодняшний будет одним из таких,", "которые потом с теплом вспоминают."], ["Пусть в дороге домой закат будет красивым,", "даже если день выдался не самым простым.", "Финал решает больше, чем начало,", "пусть твой сегодняшний закончится золотым."], ["Пусть найдётся минута ничего не делать,", "просто сидеть и смотреть в окно.", "Иногда это самое важное дело,", "даже если кажется, что это не оно."], ["Двор 310 не раз доказывал:", "свои всегда вытащат из любой беды.", "Пусть сегодня рядом окажется тот,", "кто протянет руку без лишних слов."], ["Хайям учил ценить простые вещи:", "хлеб, вино, разговор у окна.", "Пусть сегодня найдётся что-то из этого,", "и день покажется легче, чем казался спозаранку."], ["Пусть тот, кто злился, перестанет,", "а тот, кто скучал, наконец напишет.", "Сегодняшний день любит развязки,", "пусть у тебя они будут лёгкими, без спешки."], ["Пусть повезёт с погодой, а если нет,", "пусть повезёт с настроением вопреки ей.", "Двор 310 гулял в любую погоду,", "и сегодня будь чуть смелее и веселей."], ["Хайям бы сказал: полжизни в раздумьях,", "полжизни в сожалениях, а это не жизнь.", "Сегодня выбери действие вместо раздумий,", "и увидишь, куда тебя это выведет."], ["Пусть в почте будет хорошая новость,", "а не просто счета и реклама.", "Сегодня вселенная должна тебе приятный сюрприз,", "пусть она наконец расплатится, как надо."], ["Двор 310 знает толк в дружбе:", "она не портится и не ржавеет.", "Пусть сегодня это подтвердится ещё раз,", "кто-то из своих о тебе подумает."], ["Пусть на работе будет чуть меньше суеты,", "а дома, чуть больше тепла и уюта.", "Баланс решает больше, чем список дел,", "пусть сегодня он сложится без бунта."], ["Хайям бы сказал: даже плохой день,", "это всего лишь один из многих.", "Не придавай ему лишнего значения,", "завтра точно будет другим, поверь на слово."], ["Пусть кто-то угостит тебя чем-то вкусным,", "просто так, без повода и без счёта.", "Мир иногда говорит спасибо через людей,", "пусть сегодня твоя очередь для такого."], ["Двор 310 всегда встречал своих", "одинаково тепло, сколько бы лет ни прошло.", "Пусть сегодня ты почувствуешь то же самое,", "где бы тебя сегодня ни занесло."], ["Пусть будильник прозвучит вовремя,", "а не разбудит посреди хорошего сна.", "Если приснится что-то доброе,", "пусть это будет весь день, как примета."], ["Хайям знал: спешка портит вкус момента,", "ешь медленно, пей не торопясь.", "Сегодня попробуй прожить чуть медленнее,", "и заметишь то, что раньше пролетало мимо."], ["Пусть у тебя получится то,", "за что вчера было немного страшно взяться.", "Смелость сегодня в цене, как никогда,", "не бойся рискнуть, чем бы дело ни кончалось."], ["Двор 310 верит в приметы:", "кто рано встал, тому и повезёт.", "Но если проспишь, тоже не страшно,", "удача подождёт, она никуда не уйдёт."], ["Пусть день не будет похож на вчерашний,", "а завтрашний пусть будет ещё лучше.", "Так, шаг за шагом, набирается жизнь", "из хороших дней, а не из скуки."], ["Хайям бы поднял чашу за тебя", "и сказал: живи, пока живётся.", "Сегодня хороший повод для этого,", "даже если повод сам не находится."], ["Пусть найдётся минута рассмеяться до слёз,", "без причины, просто от чего-то нелепого.", "Смех лечит лучше многих таблеток,", "пусть сегодня будет доза такого смеха."], ["Двор 310 помнит, как вы мечтали", "о будущем, сидя на крыше гаража.", "Пусть сегодняшний день немного приблизит", "хоть одну из тех давних мечт."], ["Хайям бы сказал: не бойся ошибок,", "они дешевле, чем сожаления потом.", "Сегодня действуй, а разбираться будешь после,", "жизнь любит смелых больше, чем ждущих."], ["Пусть тебе улыбнётся незнакомый человек,", "просто так, без причины и повода.", "Мир добрее, чем кажется по утрам,", "пусть сегодня это будет доказано с ходу."], ["Двор 310 всегда умел прощать", "мелкие обиды ради большой дружбы.", "Пусть сегодня отпустится что-то старое,", "что давно тянет назад без всякой нужды."], ["Хайям налил бы по кругу всем друзьям", "и сказал: главное, что вы вместе.", "Пусть сегодня найдётся повод собраться,", "пусть даже просто в переписке."], ["Пусть повезёт найти то, что искал давно,", "не обязательно вещь, может, и ответ.", "Сегодняшний день хорош для находок,", "лови момент, пока не погас свет."], ["Двор 310 не раз видел рассветы", "после долгих разговоров ни о чём.", "Пусть сегодня найдётся такой же вечер,", "где время не считают ни за что."], ["Хайям бы сказал: бойся не смерти,", "бойся прожить день зря, впустую.", "Сегодня сделай хоть что-то настоящее,", "маленькое, но своё, живое."], ["Пусть у тебя будет повод погордиться собой,", "пусть даже за что-то маленькое и простое.", "Сегодня не сравнивай себя с другими,", "ты и так справляешься с многим, честное слово."], ["Двор 310 не забывает историй,", "даже тех, что стыдно рассказывать вслух.", "Пусть сегодня добавится ещё одна,", "за которую потом будет только смех."], ["Хайям бы сказал: пей вино дружбы,", "оно не бьёт по голове наутро.", "Пусть сегодня найдётся тёплая компания,", "даже если это просто голос по телефону."], ["Пусть в кошельке заведётся лишняя мелочь,", "а в настроении, лишний повод для смеха.", "Сегодня вселенная должна быть щедрой,", "пусть не поскупится и не будет помехой."], ["Двор 310 учил не сдаваться", "даже когда счёт был явно не в твою пользу.", "Пусть сегодня это снова сработает,", "и ты дожмёшь то, что казалось на волоске."], ["Хайям бы сказал: время лечит,", "но хорошее вино делает это быстрее.", "Пусть сегодня найдётся что-то, что согреет,", "пусть станет чуть легче и веселее."], ["Пусть найдётся время позвонить маме,", "просто спросить, как у неё дела.", "Сегодняшний день хорош для таких мелочей,", "которые потом значат больше, чем дела."], ["Двор 310 помнит, как вы делились", "последней жвачкой и последним рублём.", "Пусть сегодня кто-то поделится с тобой", "чем-то хорошим, а не только теплом."], ["Хайям бы сказал: не копи обиды,", "они тяжелее любого груза на плечах.", "Сегодня отпусти хотя бы одну из них,", "и почувствуешь, как легче стало в мелочах."], ["Пусть у тебя будет хороший повод", "надеть любимую вещь просто так.", "Мелочи создают настроение дня,", "пусть сегодня всё сложится, как ты хотел сам."], ["Двор 310 не любил долгих прощаний,", "там всегда говорили «до скорого», а не «прощай».", "Пусть сегодня не будет поводов для грусти,", "а если будут, знай: всё вернётся, не унывай."], ["Хайям бы сказал: жизнь коротка,", "чтобы тратить её на пустые споры.", "Сегодня выбери мир вместо победы,", "это сбережёт нервы и разговоры."], ["Пусть удача сегодня сработает на опережение,", "и всё нужное случится само, без спешки.", "порой лучший план, никакого плана,", "пусть сегодня получится именно так, без натяжки."], ["Двор 310 всегда встречал зиму", "одинаково: снежками и горячим чаем.", "Пусть сегодняшний день, какая бы ни была погода,", "согреется чем-то простым и родным."], ["Хайям бы сказал: не бойся стареть,", "бойся не жить, пока молод.", "Сегодня позволь себе что-то несерьёзное,", "даже если вокруг сплошной холод."], ["Пусть сегодня получится сказать то,", "что давно откладывал на потом.", "Слова весят меньше, если их произнести,", "чем если носить их долгим грузом молчком."], ["Двор 310 умел радоваться малому:", "новому мячу, старой лавке, простому дню.", "Пусть сегодня получится вспомнить это чувство", "и порадоваться жизни, как в детстве."], ["Хайям бы сказал: цени тех, кто рядом,", "их меньше, чем кажется по молодости.", "Сегодня напиши тому, кто важен,", "не жди повода, просто из благодарности."], ["Пусть сегодня всё получится с первого раза,", "а если нет, со второго уж точно.", "Настойчивость решает больше, чем удача,", "пусть сегодня они сработают оба."], ["Двор 310 знал: после дождя", "всегда наступает что-то хорошее.", "Пусть сегодняшняя хмурость, если она есть,", "сменится чем-то тёплым и большим."], ["Хайям бы сказал: не считай годы,", "считай моменты, которые стоило прожить.", "Пусть сегодня добавится ещё один такой,", "о котором потом захочется говорить."], ["Пусть сегодня повезёт с транспортом,", "с погодой, с настроением всех вокруг.", "Мелкая удача складывается в большую,", "пусть сегодня она придёт не по одной, а вдруг."], ["Двор 310 не забывал именинников,", "даже если те давно уехали далеко.", "Пусть сегодня почувствуешь, что тебя помнят,", "даже если кажется, что это нелегко."], ["Хайям бы сказал: смейся над собой,", "это дешевле терапии и легче любого груза.", "Сегодня позволь себе улыбнуться над своими промахами,", "и день сразу покажется добрее и проще."], ["Пусть у тебя будет минута тишины,", "без уведомлений и лишнего шума.", "Иногда именно она приносит лучшие идеи,", "пусть сегодня для этого найдётся минута."], ["Двор 310 верил в такие вечера,", "когда никто никуда не спешит.", "Пусть сегодня случится что-то похожее,", "даже если это просто тихий разговор в тиши."], ["Хайям бы поднял тост за случайности,", "они интереснее любого плана заранее.", "Пусть сегодня случится что-то незапланированное", "и окажется лучшим событием дня."], ["Пусть сегодняшний день запомнится не датой,", "а тем, что в нём было настоящего.", "Пусть в нём найдётся минута, ради которой", "стоило вообще просыпаться пораньше."], ["Двор 310 и Хайям в один голос скажут:", "живи сегодня, а не потом когда-то.", "Пусть это пожелание вернётся к началу,", "и день начнётся снова, светлым и богатым."]];
+
+  var STORAGE_IDX = "avatar310_idx";
+  var STORAGE_COUNT = "avatar310_count";
+
+  var stage = document.getElementById("stage");
+  var frameOpen = document.getElementById("frameOpen");
+  var frameNamaste = document.getElementById("frameNamaste");
+  var palmFlash = document.getElementById("palmFlash");
+  var bubble = document.getElementById("bubble");
+  var tray = document.getElementById("tray");
+  var resultEyebrow = document.getElementById("resultEyebrow");
+  var wl1 = document.getElementById("wl1");
+  var wl2 = document.getElementById("wl2");
+  var wl3 = document.getElementById("wl3");
+  var wl4 = document.getElementById("wl4");
+  var copyBtn = document.getElementById("copyBtn");
+
+  var state = "sleep";
+  var busy = false;
+  var copyResetTimer = null;
+
+  function nextIndex() {
+    var i = parseInt(localStorage.getItem(STORAGE_IDX) || "0", 10);
+    if (isNaN(i) || i < 0 || i >= wishes.length) i = 0;
+    return i;
+  }
+
+  function saveIndex(i) {
+    localStorage.setItem(STORAGE_IDX, String((i + 1) % wishes.length));
+  }
+
+  function nextCount() {
+    var n = parseInt(localStorage.getItem(STORAGE_COUNT) || "0", 10);
+    if (isNaN(n) || n < 0) n = 0;
+    n += 1;
+    localStorage.setItem(STORAGE_COUNT, String(n));
+    return n;
+  }
+
+  function playClap() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      var ctx = new Ctx();
+      var duration = 0.16;
+      var bufferSize = Math.floor(ctx.sampleRate * duration);
+      var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+      }
+      var noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      var bandpass = ctx.createBiquadFilter();
+      bandpass.type = "bandpass";
+      bandpass.frequency.value = 1900;
+      bandpass.Q.value = 0.7;
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      noise.connect(bandpass);
+      bandpass.connect(gain);
+      gain.connect(ctx.destination);
+
+      var osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(190, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.08);
+      var oscGain = ctx.createGain();
+      oscGain.gain.setValueAtTime(0.55, ctx.currentTime);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+      osc.connect(oscGain);
+      oscGain.connect(ctx.destination);
+
+      noise.start();
+      noise.stop(ctx.currentTime + duration);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.1);
+
+      setTimeout(function () { try { ctx.close(); } catch (e) {} }, (duration + 0.25) * 1000);
+    } catch (e) {}
+  }
+
+  function wake() {
+    busy = true;
+    state = "awake";
+    stage.classList.remove("resting");
+    stage.classList.add("awake");
+    frameNamaste.classList.remove("on");
+    frameOpen.classList.add("on");
+    // clear whatever he said last time
+    bubble.classList.remove("show");
+    tray.classList.remove("show");
+    setTimeout(function () { busy = false; }, 420);
+  }
+
+  function giveFive() {
+    busy = true;
+    playClap();
+
+    palmFlash.classList.remove("fire");
+    void palmFlash.offsetWidth;
+    palmFlash.classList.add("fire");
+    stage.classList.add("clap");
+
+    var idx = nextIndex();
+    var w = wishes[idx];
+    var count = nextCount();
+    resultEyebrow.textContent = "Пожелание № " + count;
+    wl1.textContent = w[0];
+    wl2.textContent = w[1];
+    wl3.textContent = w[2];
+    wl4.textContent = w[3];
+    saveIndex(idx);
+
+    // he speaks it: the bubble pops right after the clap and stays until the next tap
+    setTimeout(function () {
+      bubble.classList.add("show");
+      tray.classList.add("show");
+    }, 180);
+
+    // hands come together in namaste, then he settles back to sleep
+    setTimeout(function () {
+      stage.classList.remove("clap", "awake");
+      stage.classList.add("resting");
+      frameOpen.classList.remove("on");
+      frameNamaste.classList.add("on");
+    }, 620);
+
+    setTimeout(function () {
+      frameNamaste.classList.remove("on");
+    }, 2300);
+
+    setTimeout(function () {
+      stage.classList.remove("resting");
+      state = "sleep";
+      busy = false;
+    }, 2900);
+  }
+
+  function handleTap() {
+    if (busy) return;
+    if (state === "sleep") { wake(); }
+    else if (state === "awake") { giveFive(); }
+  }
+
+  stage.addEventListener("click", handleTap);
+  stage.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleTap(); }
+  });
+
+  function copyText() {
+    var text = [wl1.textContent, wl2.textContent, wl3.textContent, wl4.textContent].join("\n");
+    function done() {
+      copyBtn.textContent = "Скопировано";
+      copyBtn.classList.add("copied");
+      clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(function () {
+        copyBtn.textContent = "Скопировать";
+        copyBtn.classList.remove("copied");
+      }, 1600);
+    }
+    function fallbackCopy() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  copyBtn.addEventListener("click", copyText);
+})();
+</script>
+
+</body>
+</html>
